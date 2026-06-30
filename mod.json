@@ -8,7 +8,7 @@
 	},
 	"id": "raydeeux.practiceloop_randomizer",
 	"name": "Practice Loop Randomizer",
-	"version": "v1.0.0",
+	"version": "v1.0.1",
 	"developer": "RayDeeUx",
 	"description": "Practice Loop randomizer for GD.",
 	"repository": "https://codeberg.org/RayDeeUx/practiceloop_randomizer",
@@ -137,6 +137,9 @@
 		"sprites": [
 			"logo.png"
 		]
+	},
+	"dependencies": {
+		"geode.node-ids": ">=1.21.0"
 	},
 	"issues": {
 		"url": "https://discord.com/channels/911701438269386882/1205523212444639292",
