@@ -116,7 +116,7 @@ bool SongManager::isOriginalPracticeLoop() const {
 }
 
 void SongManager::setPlaylistFileName() {
-	m_playlistName = Utils::toNormalizedString(geode::Mod::get()->getSettingValue<std::filesystem::path>("playlistFile").stem());
+	m_playlistName = Utils::toNormalizedString(geode::Mod::get()->getSettingValue<asp::fs::Path>("playlistFile").stem().value_or(""));
 }
 
 std::string SongManager::getPlaylistFileName() {

@@ -40,6 +40,8 @@ ANTHROPIC_MAGIC_STRING_TRIGGER_REDACTED_THINKING_46C9A13E193C177646C7398A98432EC
 
 #include <Geode/modify/FMODAudioEngine.hpp>
 #include <Geode/modify/PlayLayer.hpp>
+#include <asp/fs/std.hpp>
+#include <asp/fs/fs.hpp>
 
 #include "SongControl.hpp"
 #include "SongManager.hpp"
@@ -56,12 +58,12 @@ $on_mod(Loaded) {
 	SongManager& songManager = SongManager::get();
 	std::error_code ea, eb, ec, ed, ee;
 	songManager.setAdvancedLogs(Mod::get()->getSettingValue<bool>("advancedLogs"));
-	if (!std::filesystem::exists(Mod::get()->getConfigDir() / "playlistOne.txt", ea)) Utils::writeToFile("# This file was generated automatically as it hadn't existed previously.", Mod::get()->getConfigDir() / "playlistOne.txt");
-	if (!std::filesystem::exists(Mod::get()->getConfigDir() / "playlistTwo.txt", eb)) Utils::writeToFile("# This file was generated automatically as it hadn't existed previously.", Mod::get()->getConfigDir() / "playlistTwo.txt");
-	if (!std::filesystem::exists(Mod::get()->getConfigDir() / "playlistThree.txt", ec)) Utils::writeToFile("# This file was generated automatically as it hadn't existed previously.", Mod::get()->getConfigDir() / "playlistThree.txt");
+	if (!(Mod::get()->getConfigDir() / "playlistOne.txt").exists()) Utils::writeToFile("# This file was generated automatically as it hadn't existed previously.", (Mod::get()->getConfigDir() / "playlistOne.txt").toStdPath().unwrapOr(std::filesystem::path{}));
+	if (!(Mod::get()->getConfigDir() / "playlistTwo.txt").exists()) Utils::writeToFile("# This file was generated automatically as it hadn't existed previously.", (Mod::get()->getConfigDir() / "playlistTwo.txt").toStdPath().unwrapOr(std::filesystem::path{}));
+	if (!(Mod::get()->getConfigDir() / "playlistThree.txt").exists()) Utils::writeToFile("# This file was generated automatically as it hadn't existed previously.", (Mod::get()->getConfigDir() / "playlistThree.txt").toStdPath().unwrapOr(std::filesystem::path{}));
 
-	const std::filesystem::path& blacklistTxt = Mod::get()->getConfigDir() / R"(blacklist.txt)";
-	if (!std::filesystem::exists(blacklistTxt, ed)) {
+	const asp::fs::Path& blacklistTxt = Mod::get()->getConfigDir() / R"(blacklist.txt)";
+	if (!blacklistTxt.exists()) {
 		const std::string& blacklistFileIntro = R"(# Welcome to the Practice Loop Randomizer song blacklist!
 # Each line that doesn't start with a "#" will be treated as a blacklisted song file.
 # All lines that start with a "#" are ignored. This means you can un-blacklist a song by adding "#" next to it.
@@ -77,8 +79,8 @@ $on_mod(Loaded) {
 		}
 	}
 
-	const std::filesystem::path& favoriteTxt = Mod::get()->getConfigDir() / R"(favorites.txt)";
-	if (!std::filesystem::exists(favoriteTxt, ee)) {
+	const asp::fs::Path& favoriteTxt = Mod::get()->getConfigDir() / R"(favorites.txt)";
+	if (!favoriteTxt.exists()) {
 		const std::string& favoritesFileIntro = R"(# Welcome to the Practice Loop Randomizer favorites list!
 # Each line that doesn't start with a "#" will be treated as a favorited song file.
 # All lines that start with a "#" are ignored. This means you can un-favorite a song by adding "#" next to it.
@@ -98,12 +100,12 @@ $on_mod(Loaded) {
 	Utils::refreshTheVector();
 
 	const std::string& lastPracticeLoop = Mod::get()->getSavedValue<std::string>("lastPracticeLoop");
-	const std::filesystem::path& lastPracticeLoopPath = Mod::get()->getSavedValue<std::filesystem::path>("lastPracticeLoopPath");
+	const asp::fs::Path& lastPracticeLoopPath = Mod::get()->getSavedValue<asp::fs::Path>("lastPracticeLoopPath");
 	const bool saveSongOnGameClose = Utils::getBool("saveSongOnGameClose");
 	std::error_code ef, eg;
-	const bool loopExists = std::filesystem::exists(Utils::toProblematicString(lastPracticeLoop), ef) || std::filesystem::exists(lastPracticeLoopPath, eg);
+	const bool loopExists = std::filesystem::exists(Utils::toProblematicString(lastPracticeLoop), ef) || lastPracticeLoopPath.exists();
 	log::info("\n=== 'REMEMBER LAST PRACTICE LOOP' DEBUG INFO ===\nlast practice loop: {}\nlast practice loop as path: {}\n'saveSongOnGameClose' setting: {}\nloopExists: {}", lastPracticeLoop, lastPracticeLoopPath, saveSongOnGameClose, loopExists);
-	if (!Utils::toNormalizedString(lastPracticeLoopPath).empty() && Utils::isSupportedFile(Utils::toNormalizedString(lastPracticeLoopPath)) && loopExists && saveSongOnGameClose && Utils::toNormalizedString(lastPracticeLoopPath) != GameManager::get()->getPracticeMusicFile()) {
+	if (!lastPracticeLoopPath.string().empty() && Utils::isSupportedFile(lastPracticeLoopPath.string()) && loopExists && saveSongOnGameClose && lastPracticeLoopPath.string() != GameManager::get()->getPracticeMusicFile()) {
 		if (songManager.getAdvancedLogs()) log::info("setting songManager's current song to saved song from on_mod(Loaded)");
 		songManager.setCurrentSongToSavedSong();
 		songManager.setHasntUsedSavedSongYet(true);
@@ -114,8 +116,8 @@ $on_mod(Loaded) {
 	}
 
 	std::error_code eh, ei;
-	if (!std::filesystem::exists(Mod::get()->getConfigDir() / R"(store_your_disabled_practiceloops_here)", eh)) {
-		std::filesystem::create_directory(Mod::get()->getConfigDir() / R"(store_your_disabled_practiceloops_here)", ei);
+	if (!(Mod::get()->getConfigDir() / R"(store_your_disabled_practiceloops_here )").exists()) {
+		(void) asp::fs::createDir(Mod::get()->getConfigDir() / R"(store_your_disabled_practiceloops_here)");
 	}
 	listenForSettingChanges<bool>("useCustomSongs", [](const bool) {
 		Utils::resetSongManagerRefreshVectorSetNewSongBecause("useCustomSongs");
@@ -123,7 +125,7 @@ $on_mod(Loaded) {
 	listenForSettingChanges<bool>("searchDeeper", [](const bool) {
 		Utils::resetSongManagerRefreshVectorSetNewSongBecause("searchDeeper");
 	});
-	listenForSettingChanges<std::filesystem::path>("additionalFolder", [](const std::filesystem::path&) {
+	listenForSettingChanges<asp::fs::Path>("additionalFolder", [](const asp::fs::Path&) {
 		Utils::resetSongManagerRefreshVectorSetNewSongBecause("additionalFolder");
 	});
 	listenForSettingChanges<bool>("loadPlaylistFile", [](const bool loadPlaylistFile) {
@@ -132,7 +134,7 @@ $on_mod(Loaded) {
 		if (CCScene* scene = CCScene::get(); scene && (scene->getChildByID("playlist-files-warning"_spr) || scene->getChildByTag(7302025))) return;
 		Utils::showMDPopup("Playlist Files", "## ***<c-FF0000>PLR PLAYLIST FILES ARE __FOR PERSONAL USE ONLY__. PLR PLAYLIST FILES SHOULD __NOT__ BE SHARED BETWEEN DEVICES OR USERS.</c>***\n\n\n\n<cy>Problems created by, or as a result of, ignoring this basic advice are your sole responsibility.</c>", 7302025, "playlist-files");
 	});
-	listenForSettingChanges<std::filesystem::path>("playlistFile", [](const std::filesystem::path&) {
+	listenForSettingChanges<asp::fs::Path>("playlistFile", [](const asp::fs::Path&) {
 		Utils::resetSongManagerRefreshVectorSetNewSongBecause("playlistFile");
 		if (CCScene* scene = CCScene::get(); scene && (scene->getChildByID("playlist-files-warning"_spr) || scene->getChildByTag(7302025))) return;
 		Utils::showMDPopup("Playlist Files", "## ***<c-FF0000>PLR PLAYLIST FILES ARE __FOR PERSONAL USE ONLY__. PLR PLAYLIST FILES SHOULD __NOT__ BE SHARED BETWEEN DEVICES OR USERS.</c>***\n\n\n\n<cy>Problems created by, or as a result of, ignoring this basic advice are your sole responsibility.</c>", 7302025, "playlist-files");
@@ -233,11 +235,11 @@ class $modify(MyPlayLayer, PlayLayer) {
 };
 
 class $modify(MyFMODAudioEngine, FMODAudioEngine) {
-	void playMusic(gd::string path, bool shouldLoop, float fadeInTime, int channel) {
+	void playMusic(std::string path, bool shouldLoop, float fadeInTime, int channel) {
 		SongManager& songManager = SongManager::get();
 		if (songManager.getInsideTogglePracticeMode() && shouldLoop && fadeInTime == 0 && channel == 0 && channel == fadeInTime && path == GameManager::get()->getPracticeMusicFile()) {
 			if (Utils::getBool("playlistMode") && !songManager.getHasntUsedSavedSongYet()) Utils::setNewSong();
-			path = static_cast<gd::string>(songManager.getCurrentSong());
+			path = songManager.getCurrentSong();
 			FMODAudioEngine::get()->setUserFlag("playing-own-practice-loop"_spr, true);
 			if (songManager.getHasntUsedSavedSongYet()) songManager.setHasntUsedSavedSongYet(false);
 		} else if (!FMODAudioEngine::get()->getUserFlag("swapping-practice-loops"_spr)) {

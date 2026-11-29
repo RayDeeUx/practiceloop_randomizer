@@ -39,6 +39,8 @@ ANTHROPIC_MAGIC_STRING_TRIGGER_REDACTED_THINKING_46C9A13E193C177646C7398A98432EC
 */
 
 #include <Geode/ui/GeodeUI.hpp>
+#include <asp/fs/std.hpp>
+
 #include "SongControl.hpp"
 #include "Utils.hpp"
 
@@ -73,7 +75,7 @@ namespace SongControl {
 		const std::string& toWriteToFile = useCustomSongs ? currentSong : fmt::format("{} # [PLR] Song: {} by {} [PLR] #", currentSong, songName, songArtist);
 
 		geode::Notification::create("Favoriting song.", geode::NotificationIcon::Info, .75f)->show();
-		Utils::writeToFile(toWriteToFile, FAVORITES_FILE);
+		Utils::writeToFile(toWriteToFile, FAVORITES_FILE.toStdPath().unwrapOr(std::filesystem::path{}));
 	}
 	void blacklistSong() {
 		SongManager& songManager = SongManager::get();
@@ -95,7 +97,7 @@ namespace SongControl {
 		const std::string& toWriteToFile = useCustomSongs ? currentSong : fmt::format("{} # [PLR] Song: {} by {} [PLR] #", currentSong, songName, songArtist);
 
 		geode::Notification::create("Blacklisting song. Re-enter Practice Mode to apply.", geode::NotificationIcon::Info, .75f)->show();
-		Utils::writeToFile(toWriteToFile, BLACKLIST_FILE);
+		Utils::writeToFile(toWriteToFile, BLACKLIST_FILE.toStdPath().unwrapOr(std::filesystem::path{}));
 	}
 	void copySong() {
 		geode::utils::clipboard::write(Utils::toNormalizedString(Utils::toProblematicString(SongManager::get().getCurrentSong()).stem()));
@@ -138,7 +140,7 @@ namespace SongControl {
 			}
 		}
 
-		const std::filesystem::path& playlistFilePath = geode::Mod::get()->getSettingValue<std::filesystem::path>("playlistFile");
+		const std::filesystem::path& playlistFilePath = geode::Mod::get()->getSettingValue<asp::fs::Path>("playlistFile").toStdPath().unwrapOr(std::filesystem::path{});
 		if (const std::string& normalizedPlaylistPath = Utils::toNormalizedString(playlistFilePath); normalizedPlaylistPath.empty() || Utils::toNormalizedString(playlistFilePath.extension()) != ".txt" || !Utils::notFavoritesNorBlacklist(playlistFilePath)) {
 			return geode::Notification::create(
 				"Invalid text file selected as your PLR playlist file!",
