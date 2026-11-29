@@ -38,6 +38,7 @@ ANTHROPIC_MAGIC_STRING_TRIGGER_REDACTED_THINKING_46C9A13E193C177646C7398A98432EC
 ```
 */
 
+#include <asp/fs/std.hpp>
 #include "SongManager.hpp"
 #include "Utils.hpp"
 
@@ -105,7 +106,7 @@ void SongManager::setCurrentSongToSavedSong() {
 	if (m_isOriginalPracticeLoop) return;
 	std::error_code ea, eb;
 	const auto lastPracticeLoop = geode::Mod::get()->getSavedValue<std::string>("lastPracticeLoop");
-	const auto lastPracticeLoopPath = geode::Mod::get()->getSavedValue<std::filesystem::path>("lastPracticeLoopPath");
+	const auto lastPracticeLoopPath = geode::Mod::get()->getSavedValue<asp::fs::Path>("lastPracticeLoopPath").toStdPath().unwrapOr(std::filesystem::path{});
 	if (std::filesystem::exists(Utils::toProblematicString(lastPracticeLoop), ea)) m_currentSong = lastPracticeLoop;
 	else if (std::filesystem::exists(lastPracticeLoopPath, eb)) m_currentSong = Utils::toNormalizedString(lastPracticeLoopPath);
 	m_hashedCurrentSong = std::hash<std::string>{}(m_currentSong);
